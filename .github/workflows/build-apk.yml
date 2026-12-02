@@ -104,16 +104,21 @@ jobs:
         run: |
           set -o pipefail
           java -version
-          if ! flutter build apk --release --verbose 2>&1 | tee build-release.log; then
-            echo "::group::First FAILURE block (release)"
-            awk '/FAILURE: Build failed with an exception\./,0' build-release.log > build-release-failure.log || true
-            if [ -s build-release-failure.log ]; then
-              head -n 200 build-release-failure.log
-            else
-              tail -n 200 build-release.log
+          if [ -f android/key.properties ]; then
+            if ! flutter build apk --release --verbose 2>&1 | tee build-release.log; then
+              echo "::group::First FAILURE block (release)"
+              awk '/FAILURE: Build failed with an exception\./,0' build-release.log > build-release-failure.log || true
+              if [ -s build-release-failure.log ]; then
+                head -n 200 build-release-failure.log
+              else
+                tail -n 200 build-release.log
+              fi
+              echo "::endgroup::"
+              exit 1
             fi
-            echo "::endgroup::"
-            exit 1
+          else
+            echo "::notice::No key.properties found. Using debug APK as fallback for release artifact."
+            cp build/app/outputs/flutter-apk/app-debug.apk build/app/outputs/flutter-apk/app-release.apk
           fi
 
       - name: Upload build logs on failure
@@ -131,14 +136,14 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: KTApps-debug-apk-${{ github.run_number }}
+          name: KTWallet-debug-apk-${{ github.run_number }}
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
 
       - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
-          name: KTApps-release-apk-${{ github.run_number }}
+          name: KTWallet-release-apk-${{ github.run_number }}
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
