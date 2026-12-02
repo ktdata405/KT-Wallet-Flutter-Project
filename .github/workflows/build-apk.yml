@@ -72,8 +72,14 @@ jobs:
           echo "flutter.sdk=$FLUTTER_SDK" >> android/local.properties
           cat android/local.properties
 
-      - name: Ensure Gradle wrapper is executable
-        run: chmod +x android/gradlew
+      - name: Ensure Gradle wrapper exists and is executable
+        run: |
+          if [ ! -f android/gradlew ]; then
+            cd android
+            gradle wrapper
+            cd ..
+          fi
+          chmod +x android/gradlew
 
       - name: Install dependencies
         run: flutter pub get
